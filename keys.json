@@ -137,6 +137,7 @@
     "ctrl-b": "traveler-tabs.prefix"
   },
   "layout:pixel-art": {
+    "ctrl-b": "pixel-tabs.prefix",
     "ctrl-b shift-p": "mod.open:name-pane",
     "ctrl-b shift-w": "space.rename",
     "ctrl-tab": "tab.next",

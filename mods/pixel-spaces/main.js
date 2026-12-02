@@ -57,7 +57,7 @@ function pixelIcon(w) {
     stored[w.id] = index;
     setShared("pixel.space.icons", stored);
   }
-  return image(`pixel-icons/space-${stored[w.id] % 60}.svg`).size(24).flex_none();
+  return image(`pixel-icons/space-${stored[w.id] % 60}.svg`).size(20).flex_none();
 }
 
 export default class Spaces extends View {
@@ -317,6 +317,7 @@ export default class Spaces extends View {
   // The rows, under a header per machine once one isn't this computer.
   grouped(t, collapsed) {
     const rows = this.ordered();
+    const allSpaces = spaces();
     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const loading = m => {
@@ -334,15 +335,18 @@ export default class Spaces extends View {
       const connected = !m || machine?.state === "connected";
       const rebuilt = this.rebuilt(machine) || !!repair;
       const folded = this.folded.has(m);
-      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).mt(4).flex_none().px(collapsed ? 2 : 8).gap(7).items_center().rounded(6).text_size(11.5).text_color(t.dim)
+      const count = allSpaces.filter(s => (s.machine ?? null) === m).length;
+      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 2 : 8).gap(5).items_center().rounded(6).text_size(11.5).text_color(t.dim)
         .cursor_pointer().hover(s => s.bg(t.hover).text_color(t.muted))
         .on_click((_e, cx) => {
           folded ? this.folded.delete(m) : this.folded.add(m);
           localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
           cx.notify();
         })
-        .child(svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none())
-        .when(!collapsed, el => el.child(div().flex_1().truncate().child(m ?? "This computer"))
+        .child(svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(11).flex_none())
+        .when(!collapsed, el => el.child(h_flex().flex_1().min_w(0).gap(0).items_center()
+          .child(div().truncate().child(m ?? "This computer"))
+          .child(div().id(`machine-count-${m ?? "local"}`).flex_none().child(` - ${count}`)))
           .when(!connected && !rebuilt, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
           .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center()
             .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))

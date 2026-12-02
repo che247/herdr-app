@@ -1,8 +1,12 @@
 {
-  "zoom": 0.9,
+  "zoom": 0.8999999761581421,
   "sounds": {
     "enabled": true
   },
   "font_ligatures": true,
-  "minimum_contrast": 1.0
+  "terminal_line_height": 1,
+  "terminal_cell_width": 1,
+  "terminal_scroll_speed": 1,
+  "minimum_contrast": 1,
+  "font_size": 14
 }

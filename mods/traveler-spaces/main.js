@@ -40,7 +40,7 @@ function keysOf(s, ps) {
   if (!dirs.size && s.folder) dirs.add(s.folder);
   return [...dirs].map((d) => JSON.stringify([s.machine ?? null, d]));
 }
-const rowHeight = ({ tree }) => (tree ? 26 : 48);
+const rowHeight = ({ tree, sum }) => tree ? 26 : 30 + [sum.dirty, sum.ahead, sum.local].filter(n => n > 0).length * 15;
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
@@ -251,6 +251,7 @@ export default class Spaces extends View {
   // The rows, under a header per machine once one isn't this computer.
   grouped(t, collapsed) {
     const rows = this.ordered();
+    const allSpaces = spaces();
     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name)])].sort();
     const loading = m => {
@@ -266,6 +267,7 @@ export default class Spaces extends View {
       const machine = this.machines.find(k => k.name === m);
       const connected = !m || machine?.state === "connected";
       const folded = this.folded.has(m);
+      const count = allSpaces.filter(s => (s.machine ?? null) === m).length;
       const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 2 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
         .cursor_pointer().hover(s => s.bg(t.hover))
         .on_click((_e, cx) => {
@@ -273,8 +275,10 @@ export default class Spaces extends View {
           localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
           cx.notify();
         })
-        .child(svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none())
-        .when(!collapsed, el => el.child(div().flex_1().truncate().child(m ?? "This computer"))
+        .child(svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(11).flex_none())
+        .when(!collapsed, el => el.child(h_flex().flex_1().min_w(0).gap(0).items_center()
+          .child(div().truncate().child(m ?? "This computer"))
+          .child(div().id(`machine-count-${m ?? "local"}`).flex_none().child(` - ${count}`)))
           .when(!connected, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
           .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().px(4).rounded(4).hover(s => s.bg(t.hover).text_color(t.foreground))
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", m ? { machine: m } : {}); }).child("+")))
@@ -337,7 +341,7 @@ export default class Spaces extends View {
       .relative()
       .id(`space-${w.id}`)
       .px(8)
-      .h(rowHeight({ tree }))
+      .h(rowHeight({ tree, sum }))
       .flex_none()
       .justify_center()
       .when(on, (el) => el.bg(`${t.surface}c8`).border(1).border_color(t.accent))
@@ -375,7 +379,7 @@ export default class Spaces extends View {
           .gap(9)
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim)))
-          .when(!tree, el => el.child(image(placeFor(w.name, this.places)).size(40).flex_none()))
+          .when(!tree, el => el.child(image(placeFor(w.name, this.places)).size(20).flex_none()))
           .child(v_flex().flex_1().min_w(0).gap(1)
             .child(h_flex().gap(9).items_center()
               .child(div().flex_shrink(0).max_w(150).truncate().text_color(t.foreground).child(w.name))

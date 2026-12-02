@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, focused, nextCommand, setShared } from "herdr";
 
 const PIXEL = "PxPlus IBM VGA 8x16";
 
@@ -14,9 +14,152 @@ function find(node, id) {
 }
 
 export default class Tabs extends View {
-  init() {
+  init(_props, cx) {
+    this.handle = cx.focus_handle();
+    this.history = {};
+    this.armed = false;
+    this.confirming = false;
+    this.observeTabs();
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const command = await nextCommand();
+        if (command === "prefix") this.arm(cx);
+      }
+    });
     this.pressed = null;
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
+  }
+
+  // The last two focused panes across every space and tab, shared so any layout's tab bar can toggle.
+  observePane() {
+    const f = focused();
+    if (this.armed || !f?.pane) return;
+    const h = shared("user.pane.last") ?? {};
+    if (h.current?.pane === f.pane) return;
+    setShared("user.pane.last", { current: { pane: f.pane, tab: f.tab, space: f.space }, previous: h.current ?? null });
+  }
+
+  // Prefix-l: back to the last active pane, switching space and tab as needed.
+  lastPane() {
+    const prev = shared("user.pane.last")?.previous;
+    const space = prev && spaces().find(s => s.id === prev.space);
+    if (!space?.tabs.some(tab => tab.id === prev.tab) || !panes().some(p => p.pane === prev.pane)) return false;
+    if (!space.active) run("space.select", { id: space.id });
+    if (!space.tabs.find(tab => tab.id === prev.tab)?.active) run("tab.select", { id: prev.tab });
+    run("pane.focus", { pane: prev.pane });
+    return true;
+  }
+
+  // Observe all tab changes, including mouse clicks and existing shortcuts.
+  observeTabs() {
+    this.observePane();
+    for (const space of spaces()) {
+      const current = space.tabs.find(tab => tab.active)?.id;
+      if (!current) continue;
+      const record = this.history[space.id] ?? { current, previous: null };
+      if (record.current !== current) {
+        if (space.tabs.some(tab => tab.id === record.current)) record.previous = record.current;
+        record.current = current;
+      }
+      if (record.previous === current || !space.tabs.some(tab => tab.id === record.previous)) record.previous = null;
+      this.history[space.id] = record;
+    }
+  }
+
+  arm(cx, target) {
+    if (this.armed) { this.release(cx); return; }
+    this.observeTabs();
+    this.target = target ?? focused();
+    this.tabNumber = "";
+    this.numberAttempt = null;
+    this.armed = true;
+    this.confirming = false;
+    this.handle.focus();
+    cx.notify();
+  }
+
+  release(cx) {
+    this.armed = false;
+    this.numberAttempt = null;
+    this.confirming = false;
+    const f = this.target;
+    // Return keyboard focus before splitting, opening a prompt, or selecting a tab.
+    if (f?.pane && panes().some(p => p.pane === f.pane)) run("pane.focus", { pane: f.pane });
+    else if (f?.terminal) run("pane.focus", { terminal: f.terminal });
+    cx.notify();
+  }
+
+  prefixKey(e, cx) {
+    if (!this.armed) return;
+    cx.stop_propagation();
+    if (e.is_held) return;
+    if (e.keystroke === "ctrl-b" || e.key === "escape") { this.release(cx); return; }
+    if (e.keystroke === "ctrl-t") { this.prefixAction("ctrl-t", cx); return; }
+    if (e.modifiers.control || e.modifiers.alt || e.modifiers.platform) return;
+    this.prefixAction(e.key_char || (e.modifiers.shift ? e.key.toUpperCase() : e.key), cx);
+  }
+
+  prefixAction(key, cx) {
+    const f = this.target;
+    if (/^[0-9]$/.test(key)) {
+      this.tabNumber += key;
+      const tabs = spaces().find(s => s.id === f?.space)?.tabs ?? [];
+      const matches = tabs.map((_, i) => String(i + 1)).filter(n => n.startsWith(this.tabNumber));
+      if (!matches.length) { this.release(cx); return; }
+      // Single digits are immediate unless they also begin a larger tab number.
+      if (matches.length === 1 && matches[0] === this.tabNumber) { this.selectNumber(cx); return; }
+      const attempt = this.numberAttempt = {};
+      cx.timer.after(650, cx => {
+        if (this.armed && this.numberAttempt === attempt) this.selectNumber(cx);
+      });
+      return;
+    }
+    if (this.tabNumber) {
+      if (key === "enter") this.selectNumber(cx);
+      else this.release(cx);
+      return;
+    }
+    if (key === "x" && f?.pane) {
+      this.release(cx);
+      openOverlay({ mod: "user-pane-confirm", kind: "dialog", width: 420, height: 190,
+        props: { title: "Close pane?", detail: "This ends the terminal in this pane. Y confirms; N or Escape cancels.", command: { name: "pane.close", args: { pane: f.pane } } } });
+      return;
+    }
+    if (key === "ctrl-t" && f?.pane) {
+      this.release(cx);
+      run("pane.zoom", { pane: f.pane });
+      return;
+    }
+    this.release(cx);
+    if (key === "c") run("tab.new", f?.space ? { space: f.space } : {});
+    else if (key === "n" || key === "p") run(key === "n" ? "tab.next" : "tab.prev");
+    else if (key === "l") {
+      if (this.lastPane()) return;
+      const previous = this.history[f?.space]?.previous;
+      const space = spaces().find(s => s.id === f?.space);
+      if (previous && space?.tabs.some(tab => tab.id === previous)) run("tab.select", { id: previous });
+    }
+    else if ((key === "v" || key === "h") && f?.pane) run("pane.split", { pane: f.pane, direction: key === "v" ? "right" : "down" });
+    else if ((key === "," || key === "T") && f?.tab) run("tab.rename", { id: f.tab });
+    else if (key === "P" && f?.pane) openOverlay({ mod: "user-pane-rename", kind: "dialog", width: 440, height: 210, props: { pane: f.pane, title: "Rename pane", value: shared("user.pane.names")?.[f.pane] ?? "", hint: "Leave empty to restore the automatic name." } });
+    else if (key === "W" && f?.space) run("space.rename", { id: f.space });
+    else if (key === "g") {
+      const root = layout();
+      if (find(root, "panel") && find(root, "panel-body") && find(root, "changes")) {
+        const panel = find(root, "panel"), body = find(root, "panel-body");
+        if (!panel.hidden && body.active === "changes") run("layout.hide", { id: "panel" });
+        else {
+          run("layout.select", { stack: "panel-body", child: "changes" });
+          run("layout.show", { id: "panel" });
+        }
+      } else openOverlay({ mod: "user-changes", kind: "dialog", width: 0.85, height: 0.85 });
+    }
+  }
+
+  selectNumber(cx) {
+    const tab = spaces().find(s => s.id === this.target?.space)?.tabs[Number(this.tabNumber) - 1];
+    this.release(cx);
+    if (tab) run("tab.select", { id: tab.id });
   }
 
   // The side panel is remembered per space: switching shows that space's choice
@@ -48,6 +191,7 @@ export default class Tabs extends View {
   }
 
   render() {
+    this.observeTabs();
     const t = theme();
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
@@ -98,7 +242,9 @@ export default class Tabs extends View {
         }).child(svg(icon).size(14)).child(label);
     };
     const divider = () => div().w(1).h(16).mx(4).flex_none().bg(t.border);
-    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(2).items_center().bg(t.chrome).border_b(1).border_color(t.border)
+    return h_flex().id("pixel-tabs").track_focus(this.handle)
+      .on_key_down((e, cx) => this.prefixKey(e, cx))
+      .size_full().min_w(0).px(10).pl(lightsPadding).gap(2).items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(2).overflow_x_scrollbar().children(shown.map(item))
