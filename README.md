@@ -10,8 +10,7 @@ My personal Herdr app configuration: the **Traveler** layout (dusk navy and gold
 | `layouts/user-main.json` | Personal variant of the main layout |
 | `themes/traveler-dusk.json` | The Traveler color theme |
 | `mods/traveler-*`, `mods/user-*` | Personal mods: tabs, spaces, agent cards, chrome, pane header, prefix keys |
-| `keys.json`, `settings.json`, `wsl-shell.toml` | Keys, preferences, WSL shell |
-| `wsl-cwd.bash` | WSL bash hook: terminals reopen in their last Linux folder after a restart |
+| `keys.json`, `settings.json` | Keys and preferences |
 | `opencode/` | OpenCode plugin that feeds the agent cards (lives in `~/.config/opencode`) |
 | `scripts/sync-opencode.sh` | Copies the OpenCode files between this repo and `~/.config/opencode` |
 
@@ -21,9 +20,7 @@ Herdr's own state (`view.json`, `shared.json`, `data/`, `layouts/.state/`, …) 
 
 1. Clone this repo into `~/.config/herdr-app` (Windows: `C:\Users\<you>\.config\herdr-app`), or copy its files there.
 2. From WSL (or wherever OpenCode runs): `./scripts/sync-opencode.sh install`
-   On Windows, also add this line to the end of WSL's `~/.bash_profile` and `~/.bashrc`, so terminals
-   come back in their last Linux folder after a restart (new ones start in their space's last folder, else `~`):
-   `[ -r /mnt/c/Users/<you>/.config/herdr-app/wsl-cwd.bash ] && . /mnt/c/Users/<you>/.config/herdr-app/wsl-cwd.bash`
+   On Windows, to run terminals in WSL, select your distro in Herdr Settings → Machines and restart Herdr.
 3. Switch to the layout: `herdr-app do layout.switch --name traveler`
 
 ## Saving changes
@@ -46,8 +43,8 @@ user-main prefix handlers. Command shortcuts are also available for macOS.
 The pixel layout overrides conflicting Control and Option keys, including
 Control+number for spaces and Option+arrow for shell word navigation.
 Layout selection, pane names, session metadata and window state stay local
-and are ignored by Git. The Windows WSL shell file remains available; do not
-apply it as a shell configuration on the Mac.
+and are ignored by Git. For WSL, use Herdr’s built-in support (below); no custom
+shell launcher or folder-restoration hook is needed.
 
 The pixel layout is a retro night scene: its own theme (`themes/pixel-art.json`,
 Sweetie 16 colors), a pixel-art background (`pixel-icons/bg-night.png`), the
@@ -80,3 +77,15 @@ environment. Then test both layouts in the app: prefix navigation in Traveler,
 Command shortcuts and Control+B chords in the pixel layout, naming dialogs,
 pane close confirmation, splits and agent cards. Automated checks do not
 replace a native UI check on each operating system.
+
+## WSL terminals
+
+This config doesn't change how terminals start or which folder they open in.
+[Herdr App 0.1.19](https://github.com/herdrdev/herdr-app/blob/master/CHANGELOG.md#0119---2026-12-03)
+can run terminals in WSL natively: pick a distro under Settings → Machines and
+restart Herdr. Switching moves terminals to a separate Linux core, so spaces made
+on the Windows core don't come along (see `AGENTS.local.md` on this machine).
+
+When migrating an older installation, remove any `shell = ["wsl.exe", ...]`
+override from `%APPDATA%/herdr-core/config.toml` and any lines sourcing
+`wsl-cwd.bash` from the distro's `~/.bashrc` and `~/.bash_profile`.

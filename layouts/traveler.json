@@ -144,7 +144,7 @@
                       "id": "changes",
                       "type": "block",
                       "content": {
-                        "mod": "user-changes"
+                        "mod": "changes"
                       }
                     }
                   ],

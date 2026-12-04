@@ -7,8 +7,6 @@
 !keys.json
 !settings.json
 !programs.json
-!wsl-shell.toml
-!wsl-cwd.bash
 !scripts/
 !opencode/
 
@@ -49,3 +47,6 @@ mods/*
 !codex-usage.py
 !tests/
 **/__pycache__/
+
+# Local session recovery snapshots
+/recovery/
