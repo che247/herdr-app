@@ -11,17 +11,40 @@ My personal Herdr app configuration: the **Traveler** layout (dusk navy and gold
 | `themes/traveler-dusk.json` | The Traveler color theme |
 | `mods/traveler-*`, `mods/user-*` | Personal mods: tabs, spaces, agent cards, chrome, pane header, prefix keys |
 | `keys.json`, `settings.json` | Keys and preferences |
+| `layouts/pixel-art.json`, `themes/pixel-art.json`, `mods/pixel-*`, `pixel-icons/` | The Pixels layout (retro night scene) |
 | `opencode/` | OpenCode plugin that feeds the agent cards (lives in `~/.config/opencode`) |
+| `codex/config.toml` | Codex status-line setting the agent cards read model and effort from |
+| `codex-usage.py` | Reads Codex usage for the Pixels cards (needs Python 3) |
 | `scripts/sync-opencode.sh` | Copies the OpenCode files between this repo and `~/.config/opencode` |
 
 Herdr's own state (`view.json`, `shared.json`, `data/`, `layouts/.state/`, …) and its shipped layouts and mods are ignored; Herdr recreates them.
 
-## Restore on a new machine
+## Moving to a new machine
 
-1. Clone this repo into `~/.config/herdr-app` (Windows: `C:\Users\<you>\.config\herdr-app`), or copy its files there.
-2. From WSL (or wherever OpenCode runs): `./scripts/sync-opencode.sh install`
-   On Windows, to run terminals in WSL, select your distro in Herdr Settings → Machines and restart Herdr.
-3. Switch to the layout: `herdr-app do layout.switch --name traveler`
+Everything personal is in this repo. herdr-core has nothing of its own to carry:
+no templates, and its `config.toml` stays empty. What stays behind on purpose:
+the list of remote machines (they belong to the old job), spaces, tabs and pane
+names (live state kept by each machine's core), and the usage caches under `data/`.
+
+1. Install Herdr (it installs herdr-core), Git and Python 3. On Windows, install
+   your WSL distro first.
+2. Put this repo at `~/.config/herdr-app` (Windows: `C:\Users\<you>\.config\herdr-app`),
+   ideally before Herdr's first start. If Herdr already made the folder, adopt it in place:
+   ```sh
+   cd ~/.config/herdr-app     # Windows: the folder above
+   git init && git remote add origin https://github.com/che247/herdr-app.git
+   git fetch origin && git checkout -f -t origin/main
+   ```
+3. Windows: `settings.json` names the WSL distro (`"wsl"`). Pick yours under
+   Settings → Machines (it rewrites the value) and restart Herdr. Leave
+   `%APPDATA%\herdr-core\config.toml` without a `shell` line. macOS ignores `wsl`.
+4. Where OpenCode runs (inside WSL on Windows): `bash scripts/sync-opencode.sh install`.
+5. Add the `[tui]` lines from `codex/config.toml` to `~/.codex/config.toml`.
+6. Pick a layout: `herdr-app do layout.switch --name traveler` (or `pixel-art`, `user-main`).
+7. Add the new job's machines under Settings → Add machine (or `hc machine add user@host --name x`).
+
+Before leaving a machine, commit and push here, running
+`bash scripts/sync-opencode.sh export` first if you changed the OpenCode plugin.
 
 ## Saving changes
 

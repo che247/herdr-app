@@ -1,0 +1,5 @@
+# Add to ~/.codex/config.toml. The agent cards read Codex's model and effort
+# from its status line, so model-with-reasoning must come first.
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "thread-name", "run-state", "hostname", "provider"]
+status_line_use_colors = true

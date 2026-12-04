@@ -38,7 +38,7 @@ async function main() {
   // Codex inside WSL: the foreground is wsl.exe, but the core's status names Codex.
   const wsl = async (command, args) => args[0] === 'get'
     ? {code: 0, stdout: JSON.stringify({foreground: {name: 'wsl.exe', pid: 7}, status: {app: 'codex', state: 'idle'}})}
-    : {code: 0, stdout: '\u203a prompt\n\n  GPT-6.1-Sol medium \u00b7 ~/scripts/webgui \u00b7 Ready'};
+    : {code: 0, stdout: '\u203a prompt\n\n  GPT-6.1-Sol medium \u00b7 ~/projects/app \u00b7 Ready'};
   assert.deepEqual(await readCodexModel('t28', wsl), {model: 'GPT-6.1-Sol', effort: 'medium', pid: 7});
   const plainWsl = async (command, args) => args[0] === 'get'
     ? {code: 0, stdout: JSON.stringify({foreground: {name: 'wsl.exe', pid: 7}})}
