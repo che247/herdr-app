@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run a command with the app/core paths expected by the existing script helpers.
+if [[ $# -eq 0 ]]; then
+    echo 'Usage: with-herdr <command> [args...]' >&2
+    exit 2
+fi
+source "$(dirname -- "${BASH_SOURCE[0]}")/herdr-env.bash" || exit 1
+exec "$@"

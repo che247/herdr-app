@@ -44,6 +44,7 @@ mods/*
 !mods/name-new-tab/
 !mods/name-pane/
 !mods/confirm-close-pane/
+!mods/labgui-pane-names/
 !pixel-icons/
 !codex-usage.py
 !tests/

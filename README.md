@@ -15,6 +15,8 @@ My personal Herdr app configuration: the **Traveler** layout (dusk navy and gold
 | `opencode/` | OpenCode plugin that feeds the agent cards (lives in `~/.config/opencode`) |
 | `codex/config.toml` | Codex status-line setting the agent cards read model and effort from |
 | `codex-usage.py` | Reads Codex usage for the Pixels cards (needs Python 3) |
+| `mods/labgui-pane-names/` | Helper used by labgui automation to restore pane labels |
+| `scripts/herdr-env.bash`, `scripts/with-herdr` | Select the Windows app and the configured core for WSL automation |
 | `scripts/sync-opencode.sh` | Copies the OpenCode files between this repo and `~/.config/opencode` |
 
 Herdr's own state (`view.json`, `shared.json`, `data/`, `layouts/.state/`, …) and its shipped layouts and mods are ignored; Herdr recreates them.
@@ -25,6 +27,11 @@ Everything personal is in this repo. herdr-core has nothing of its own to carry:
 no templates, and its `config.toml` stays empty. What stays behind on purpose:
 the list of remote machines (they belong to the old job), spaces, tabs and pane
 names (live state kept by each machine's core), and the usage caches under `data/`.
+
+The `~/scripts` automation programs themselves live outside this repo; copy those
+separately if you want to keep using them. The wrappers here only select their
+Herdr executables. Saved sidebar sizes, panel choices and other click state also
+stay local; choose those again after installation.
 
 1. Install Herdr (it installs herdr-core), Git and Python 3. On Windows, install
    your WSL distro first.
@@ -112,3 +119,20 @@ on the Windows core don't come along (see `AGENTS.local.md` on this machine).
 When migrating an older installation, remove any `shell = ["wsl.exe", ...]`
 override from `%APPDATA%/herdr-core/config.toml` and any lines sourcing
 `wsl-cwd.bash` from the distro's `~/.bashrc` and `~/.bash_profile`.
+
+The existing `~/scripts` automation helpers accept `HERDR_APP_BIN`, `HC_BIN`
+and `HERDR_APP_HOME`. In native WSL, the desktop CLI is the Windows
+`herdr-app.exe`, while terminal commands must use Linux `hc`. Their older
+automatic detection assumes a Windows core and depends on `WSL_DISTRO_NAME`,
+which can be absent in terminals started by the Linux core.
+
+From this config folder, run an existing script with the correct paths:
+
+```sh
+bash scripts/with-herdr python3 ~/scripts/labgui/startup.py
+```
+
+Or source `scripts/herdr-env.bash` in your current Bash shell before running
+the scripts normally. The environment file reads `settings.json` to choose
+the core and preserves explicit binary overrides. It avoids the older Linux
+desktop binary, which requires a newer glibc than this Rocky installation has.
